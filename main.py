@@ -90,7 +90,8 @@ def install_app(args):
     if "fdroidpriv" in app:
         install_list.append(FDroidPriv(args.android_version))
 
-    if not container.use_overlayfs():
+    use_overlayfs = container.use_overlayfs()
+    if not use_overlayfs:
         copy_dir = "/tmp/waydroid"
         container.stop()
 
@@ -107,14 +108,19 @@ def install_app(args):
             resize("vendor")
 
         mount("system", copy_dir)
-        mount("vendor", copy_dir)
+        try:
+            mount("vendor", copy_dir)
+        except BaseException:
+            umount("system", copy_dir)
+            raise
 
-    for item in install_list:
-        item.install()
-
-    if not container.use_overlayfs():
-        umount("vendor", copy_dir)
-        umount("system", copy_dir)
+    try:
+        for item in install_list:
+            item.install()
+    finally:
+        if not use_overlayfs:
+            umount("vendor", copy_dir)
+            umount("system", copy_dir)
 
     container.upgrade()
 
@@ -145,16 +151,24 @@ def remove_app(args):
     if "hidestatusbar" in app:
         remove_list.append(HideStatusBar())
 
-    if not container.use_overlayfs():
+    use_overlayfs = container.use_overlayfs()
+    if not use_overlayfs:
         copy_dir = "/tmp/waydroid"
         container.stop()
+        mount("system", copy_dir)
+        try:
+            mount("vendor", copy_dir)
+        except BaseException:
+            umount("system", copy_dir)
+            raise
 
-    for item in remove_list:
-        item.uninstall()
-
-    if not container.use_overlayfs():
-        umount("vendor", copy_dir)
-        umount("system", copy_dir)
+    try:
+        for item in remove_list:
+            item.uninstall()
+    finally:
+        if not use_overlayfs:
+            umount("vendor", copy_dir)
+            umount("system", copy_dir)
 
     container.upgrade()
 
@@ -170,7 +184,8 @@ def hack_option(args):
     if "hidestatusbar" in options:
         hack_list.append(HideStatusBar())
 
-    if not container.use_overlayfs():
+    use_overlayfs = container.use_overlayfs()
+    if not use_overlayfs:
         copy_dir = "/tmp/waydroid"
         container.stop()
 
@@ -187,14 +202,19 @@ def hack_option(args):
             resize("vendor")
 
         mount("system", copy_dir)
-        mount("vendor", copy_dir)
+        try:
+            mount("vendor", copy_dir)
+        except BaseException:
+            umount("system", copy_dir)
+            raise
 
-    for item in hack_list:
-        item.install()
-
-    if not container.use_overlayfs():
-        umount("vendor", copy_dir)
-        umount("system", copy_dir)
+    try:
+        for item in hack_list:
+            item.install()
+    finally:
+        if not use_overlayfs:
+            umount("vendor", copy_dir)
+            umount("system", copy_dir)
 
     container.upgrade()
 
