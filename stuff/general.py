@@ -11,6 +11,7 @@ from tools.logger import Logger
 
 class General:
     files = []
+    overlay_dir = "/var/lib/waydroid/overlay"
 
     @property
     def arch(self):
@@ -27,9 +28,16 @@ class General:
     @property
     def copy_dir(self):
         if container.use_overlayfs():
-            return "/var/lib/waydroid/overlay"
+            return self.overlay_dir
         else:
             return "/tmp/waydroid"
+
+    @property
+    def remove_dirs(self):
+        dirs = [self.copy_dir]
+        if self.copy_dir != self.overlay_dir and os.path.isdir(self.overlay_dir):
+            dirs.append(self.overlay_dir)
+        return dirs
 
     def download(self):
         Logger.info("Downloading {} now to {} .....".format(
@@ -46,9 +54,9 @@ class General:
                     "md5 mismatches, redownloading now ....")
             loc_md5 = download_file(self.dl_link, self.download_loc)
 
-    def remove(self):
-        for f in self.files:
-            file = os.path.join(self.copy_dir, self.partition, f)
+    def _remove_files(self, base_dir, files):
+        for f in files:
+            file = os.path.join(base_dir, self.partition, f)
             if "*" in file:
                 for wildcard_file in glob.glob(file):
                     if os.path.isdir(wildcard_file):
@@ -60,6 +68,10 @@ class General:
                     shutil.rmtree(file)
                 elif os.path.isfile(file):
                     os.remove(file)
+
+    def remove(self):
+        for base_dir in self.remove_dirs:
+            self._remove_files(base_dir, self.files)
 
     def extract(self):
         Logger.info(f"Extracting {self.download_loc} to {self.extract_to}")

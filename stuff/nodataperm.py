@@ -28,12 +28,15 @@ class Nodataperm(General):
     dl_link = None
     act_md5 = None
     partition = "system"
-    files = [
-        "etc/nodataperm.sh",
-        "etc/init/nodataperm.rc",
+    backup_files = [
         "framework/services.jar",
         "framework/services.jar.prof",
         "framework/services.jar.bprof",
+    ]
+    files = [
+        "etc/nodataperm.sh",
+        "etc/init/nodataperm.rc",
+        *backup_files,
     ]
 
     def __init__(self, android_version="11") -> None:
@@ -66,14 +69,21 @@ class Nodataperm(General):
         shutil.copytree(extract_path, os.path.join(
             self.copy_dir, self.partition), dirs_exist_ok=True)
 
+    def remove(self):
+        for base_dir in self.remove_dirs:
+            if base_dir == self.overlay_dir:
+                self._remove_files(base_dir, self.files)
+            else:
+                files_to_remove = [
+                    f for f in self.files
+                    if f not in self.backup_files
+                    or os.path.isfile(os.path.join(base_dir, self.partition, f) + ".gz")
+                ]
+                self._remove_files(base_dir, files_to_remove)
+
     def extra2(self):
         if not container.use_overlayfs():
-            services_jar = os.path.join(
-                self.copy_dir, self.partition, "framework", "services.jar")
-            services_jar_prof = os.path.join(
-                self.copy_dir, self.partition, "framework", "services.jar.prof")
-            services_jar_bprof = os.path.join(
-                self.copy_dir, self.partition, "framework", "services.jar.bprof")
-            restore(services_jar)
-            restore(services_jar_prof)
-            restore(services_jar_bprof)
+            for f in self.backup_files:
+                path = os.path.join(self.copy_dir, self.partition, f)
+                if os.path.isfile(path + ".gz"):
+                    restore(path)

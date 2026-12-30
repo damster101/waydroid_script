@@ -162,15 +162,16 @@ service microg_service /system/bin/sh /system/bin/npem
             f.write(self.rc_content)
 
     def extra2(self):
-        system_dir = os.path.join(self.copy_dir, self.partition)
         files = [key.split("_")[0] for key in self.fdroid_repo_apks.keys()]
         files += [key.split("-")[0] for key in self.microg_apks.keys()]
-        for f in files:
-            if f in self.priv_apps:
-                file = os.path.join(system_dir, "priv-app", f)
-            else:
-                file = os.path.join(system_dir, "app", f)
-            if os.path.isdir(file):
-                shutil.rmtree(file)
-            elif os.path.isfile(file):
-                os.remove(file)
+        for base_dir in self.remove_dirs:
+            system_dir = os.path.join(base_dir, self.partition)
+            for f in files:
+                if f in self.priv_apps:
+                    file = os.path.join(system_dir, "priv-app", f)
+                else:
+                    file = os.path.join(system_dir, "app", f)
+                if os.path.isdir(file):
+                    shutil.rmtree(file)
+                elif os.path.isfile(file):
+                    os.remove(file)
